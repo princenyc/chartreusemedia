@@ -31,6 +31,9 @@ h1{margin:0;font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(36px,
 .band input::placeholder{color:#6b5357}
 .band button{height:56px;padding:0 28px;font-family:'Courier Prime',monospace;font-weight:700;font-size:17px;color:var(--paper);background:var(--wine);border:none;border-radius:6px;cursor:pointer}
 .band p{margin:0;font-size:15px}
+.band button[disabled]{opacity:.6;cursor:wait}
+.band .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.band p.err{font-weight:700}
 .products{padding:72px 24px 64px}
 .products .wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
 h2{margin:0;text-align:center;font-family:'Courier Prime',monospace;font-weight:400;font-size:22px;letter-spacing:.04em}
@@ -56,12 +59,14 @@ footer p{margin:0}
 <p class="sub">Daily intelligence on Black power, money and culture.</p>
 </header>
 
-<section class="band">
-<form action="#" method="post">
+<section class="band" id="signup">
+<form id="signup-form" action="/api/subscribe" method="post">
 <label for="email" class="sr">Email address</label>
-<input id="email" name="email" type="email" placeholder="email address" required autocomplete="email">
+<input id="email" name="email" type="email" placeholder="email address" required autocomplete="email" maxlength="254">
+<div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
+<input type="hidden" name="source" value="homepage">
 <button type="submit">Get the Sunday roundup →</button>
-<p class="mono">Free. Five minutes a week.</p>
+<p class="mono" id="signup-status" role="status" aria-live="polite">Free. Five minutes a week.</p>
 </form>
 </section>
 
@@ -107,6 +112,38 @@ footer p{margin:0}
 <p>Chartreuse Media is a <a href="https://chartreuseexplosives.com">Chartreuse Explosives</a> company. New York, New York.</p>
 <p class="copy">© 2026 Chartreuse Explosives</p>
 </footer>
+
+<script>
+(function(){
+var MSG={
+ok:'Check your inbox. Click the link to confirm.',
+already:'You are already on the list.',
+invalid:'That email address does not work. Try another.',
+error:'Something broke on our end. Try again in a minute.'
+};
+var form=document.getElementById('signup-form');
+var status=document.getElementById('signup-status');
+var button=form.querySelector('button');
+function show(code){
+status.textContent=MSG[code]||MSG.error;
+status.className='mono'+(code==='invalid'||code==='error'?' err':'');
+}
+var q=new URLSearchParams(location.search);
+if(q.get('signup')){show(q.get('signup'));history.replaceState(null,'',location.pathname+'#signup');}
+form.addEventListener('submit',function(e){
+e.preventDefault();
+var data=new FormData(form);
+data.set('referrer',document.referrer);
+['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))data.set(k,q.get(k));});
+button.disabled=true;
+fetch(form.action,{method:'POST',body:data,headers:{accept:'application/json'}})
+.then(function(r){return r.json();})
+.then(function(j){show(j.code);if(j.ok)form.reset();})
+.catch(function(){show('error');})
+.then(function(){button.disabled=false;});
+});
+})();
+</script>
 
 </body>
 </html>
